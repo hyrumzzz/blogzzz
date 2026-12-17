@@ -575,6 +575,9 @@ async function mostrarNuevo(h) {
     const el = document.getElementById("nuevo");
     if (!el || actual() !== h || !list.length) return;
     const p = list[0];
+    let visto = null;
+    try { visto = localStorage.getItem("nuevoVisto"); } catch (e) {}
+    if (visto === p.id) return;   // ya lo viste: no mostrar el cartel
     el.innerHTML = `<a class="nuevo" href="#${p.id}">&gt;&gt;&gt; Nuev0: ${esc(p.titulo)} &lt;&lt;&lt;</a>`;
   } catch (e) {}
 }
@@ -610,6 +613,8 @@ async function vistaPost(h) {
       throw e;
     }
     if (actual() !== h) return;
+    // si abriste el post mas reciente, el cartel NUEVO deja de salir hasta que haya otro
+    if (list[0] && p.id === list[0].id) { try { localStorage.setItem("nuevoVisto", p.id); } catch (e) {} }
     const volver = `<a class="vol" href="#posts">&lt;- volver</a>`;
     app.innerHTML = `<div class="pv">${volver}<h2 class="pt">${esc(p.titulo)}</h2>${etiqueta(p) ? `<div class="pf">${esc(etiqueta(p))}</div>` : ""}<div class="rule">${RAYA}</div><div class="body">${parrafos(partes(t))}</div><div class="rule">${RAYA}</div>${volver}</div>`;
   } catch (e) {

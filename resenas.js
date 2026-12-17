@@ -3,7 +3,9 @@
    Imagenes en un texto (en su propio parrafo, el pie es opcional):
      @@link|pie@@   imagen pequeña a la izquierda
      @@>link|pie@@  imagen pequeña a la derecha
-   Se pueden poner varias, en cualquier parte. Si el link falla, la imagen no se muestra.
+     El pie es opcional: @@link@@ o @@>link@@ sin nada mas. Tambien vale pegar solo el link
+     (que termine en .jpg, .png, .webp o .gif) en su propio parrafo; con > delante va a la derecha.
+   Se pueden poner varias, en cualquier parte. Si el link falla, en su lugar sale el texto [ imagen no disponible ] (y el pie, si lo hay); nunca se ve el link.
    Al tocar una imagen se abre grande; se cierra tocando en cualquier lado, con la x o con Esc.
    Ventanas virus: al cerrar una se guarda en el navegador (clave "virus-cerrado") y ya no
    vuelven a salir, ni al recargar ni al volver a entrar a la pagina. */
@@ -20,6 +22,7 @@
 .img.der{float:right;margin:4px 0 8px 14px}
 .img img{display:block;width:100%;height:auto;border:1px solid var(--fg);cursor:zoom-in}
 .img .cap{display:block;color:var(--dim);font-size:13px;line-height:1.3;margin-top:4px}
+.img .fail{display:block;border:1px dashed var(--dim);color:var(--dim);font-size:13px;line-height:1.3;padding:10px 6px;text-align:center}
 .cart{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 .cc{display:block;color:var(--fg)}
 .cc:hover,.cc:focus{background:none;color:var(--fg)}
@@ -38,9 +41,28 @@
   document.head.appendChild(st);
 
   /* ---------- imagen dentro de un texto: @@link|pie@@ (izquierda) o @@>link|pie@@ (derecha), en su propio parrafo ---------- */
-  const figura = (u, pie, der) => `<span class="img${der ? " der" : ""}"><img src="${esc(src(u))}" loading="lazy" alt="" onerror="this.parentNode.remove()">${pie ? `<span class="cap">${esc(pie)}</span>` : ""}</span>`;
+  const IMG_SUELTA = /^([<>])?(https?:\/\/\S+\.(?:jpe?g|png|webp|gif)(?:\?\S*)?)$/i;
+  const FALLA = "[ imagen no disponible ]";
+  const figura = (u, pie, der) => `<span class="img${der ? " der" : ""}"><img src="${esc(src(u))}" loading="lazy" alt="" onerror="this.outerHTML='<span class=&quot;fail&quot;>${FALLA}</span>'">${pie ? `<span class="cap">${esc(pie)}</span>` : ""}</span>`;
+  // marca de imagen en cualquier parte del parrafo (aunque no este sola): nunca se muestra el link en crudo
+  const IMG_EN_TEXTO = /@@([<>])?([^|@\n]+?)(?:\|([^@\n]*))?@@/g;
+  const figuraSegura = (m, lado, u, pie) => /^(?:https?:\/\/\S+|[\w\-./]+\.(?:jpe?g|png|webp|gif))$/i.test(u.trim())
+    ? figura(u.trim(), pie, lado === ">")
+    : `<span class="img${lado === ">" ? " der" : ""}"><span class="fail">${FALLA}</span>${pie ? `<span class="cap">${esc(pie)}</span>` : ""}</span>`;
   const fx0 = window.fx;
-  window.fx = s => { const m = String(s).trim().match(IMG_RE); return m ? figura(m[2], m[3], m[1] === ">") : fx0(s); };
+  window.fx = s => {
+    s = String(s);
+    const m = s.trim().match(IMG_RE);
+    if (m) return figura(m[2], m[3], m[1] === ">");
+    const b = s.trim().match(IMG_SUELTA);   // solo el link, sin @@ ni pie
+    if (b) return figura(b[2], "", b[1] === ">");
+    let out = "", last = 0;
+    for (const k of s.matchAll(IMG_EN_TEXTO)) {
+      out += fx0(s.slice(last, k.index)) + figuraSegura(k[0], k[1], k[2], k[3]);
+      last = k.index + k[0].length;
+    }
+    return last ? out + fx0(s.slice(last)) : fx0(s);
+  };
 
   /* ---------- imagen grande (se abre al tocar una imagen de un texto) ---------- */
   const lb = document.createElement("div");
@@ -141,7 +163,7 @@
       const t = await datos(x);
       if (actual() !== h) return;
       if (t.falla) { app.innerHTML = `<div class='box'>Esta reseña aún se está publicando. Intenta de nuevo en un minuto.</div><a href="#${TAB}">&lt;-- volver</a>`; return; }
-      app.innerHTML = `<div class="row"><h2>&gt; ${esc(x.titulo)}</h2>${t.r != null ? `<span class="f stars">${est(t.r)}</span>` : ""}</div><div class="box body">${t.img ? figura(t.img, x.titulo, true) : ""}${parrafos(t.texto)}</div><a href="#${TAB}">&lt;-- volver</a>`;
+      app.innerHTML = `<div class="row"><h2>&gt; ${esc(x.titulo)}</h2>${t.r != null ? `<span class="f stars">${est(t.r)}</span>` : ""}</div><div class="box body">${t.img ? figura(t.img, "", true) : ""}${parrafos(t.texto)}</div><a href="#${TAB}">&lt;-- volver</a>`;
     } catch (e) {
       if (actual() === h) app.innerHTML = "<div class='box'>No se pudo cargar la reseña.</div>";
     }
