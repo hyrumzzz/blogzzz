@@ -5,7 +5,7 @@
      @@>link|pie@@  imagen pequeña a la derecha
      El pie es opcional: @@link@@ o @@>link@@ sin nada mas. Tambien vale pegar solo el link
      (que termine en .jpg, .png, .webp o .gif) en su propio parrafo; con > delante va a la derecha.
-   Se pueden poner varias, en cualquier parte. Si el link falla, en su lugar sale el texto [ imagen no disponible ] (y el pie, si lo hay); nunca se ve el link.
+   Se pueden poner varias, en cualquier parte. Si el link falla, en su lugar sale el texto "Aquí debería ir una imagen" (y el pie, si lo hay); nunca se ve el link.
    Al tocar una imagen se abre grande; se cierra tocando en cualquier lado, con la x o con Esc.
    Ventanas virus: al cerrar una se guarda en el navegador (clave "virus-cerrado") y ya no
    vuelven a salir, ni al recargar ni al volver a entrar a la pagina. */
@@ -42,12 +42,13 @@
 
   /* ---------- imagen dentro de un texto: @@link|pie@@ (izquierda) o @@>link|pie@@ (derecha), en su propio parrafo ---------- */
   const IMG_SUELTA = /^([<>])?(https?:\/\/\S+\.(?:jpe?g|png|webp|gif)(?:\?\S*)?)$/i;
-  const FALLA = "[ imagen no disponible ]";
+  const FALLA = "Aquí debería ir una imagen";
   const figura = (u, pie, der) => `<span class="img${der ? " der" : ""}"><img src="${esc(src(u))}" loading="lazy" alt="" onerror="this.outerHTML='<span class=&quot;fail&quot;>${FALLA}</span>'">${pie ? `<span class="cap">${esc(pie)}</span>` : ""}</span>`;
   // marca de imagen en cualquier parte del parrafo (aunque no este sola): nunca se muestra el link en crudo
-  const IMG_EN_TEXTO = /@@([<>])?([^|@\n]+?)(?:\|([^@\n]*))?@@/g;
-  const figuraSegura = (m, lado, u, pie) => /^(?:https?:\/\/\S+|[\w\-./]+\.(?:jpe?g|png|webp|gif))$/i.test(u.trim())
-    ? figura(u.trim(), pie, lado === ">")
+  const IMG_EN_TEXTO = /@@([<>])?([^|@\n]+?)(?:\|([^@\n]*))?@{1,2}/g;   // acepta tambien un solo @ al cerrar
+  const limpio = u => u.replace(/[\u200b-\u200d\ufeff]/g, "").trim();
+  const figuraSegura = (m, lado, u, pie) => /^(?:https?:\/\/\S+|[\w\-./]+\.(?:jpe?g|png|webp|gif))$/i.test(limpio(u))
+    ? figura(limpio(u), pie, lado === ">")
     : `<span class="img${lado === ">" ? " der" : ""}"><span class="fail">${FALLA}</span>${pie ? `<span class="cap">${esc(pie)}</span>` : ""}</span>`;
   const fx0 = window.fx;
   window.fx = s => {
